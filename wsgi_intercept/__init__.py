@@ -527,24 +527,8 @@ class WSGI_HTTPConnection(HTTPConnection):
         If no app at host/port has been registered for interception then
         a normal HTTPConnection is made.
         """
-        if debuglevel:
-            sys.stderr.write('connect: %s, %s\n' % (self.host, self.port,))
-
-        try:
-            (app, script_name) = self.get_app(self.host, self.port)
-            if app:
-                if debuglevel:
-                    sys.stderr.write('INTERCEPTING call to %s:%s\n' %
-                                     (self.host, self.port,))
-                self.sock = wsgi_fake_socket(app, self.host, self.port,
-                                             script_name)
-            else:
-                HTTPConnection.connect(self)
-
-        except Exception:
-            if debuglevel:              # intercept & print out tracebacks
-                traceback.print_exc()
-            raise
+        """TODO: Implement this function"""
+        pass
 
 
 #
@@ -557,6 +541,7 @@ class WSGI_HTTPSConnection(HTTPSConnection, WSGI_HTTPConnection):
     Intercept all traffic to certain hosts & redirect into a WSGI
     application object.
     """
+
     def get_app(self, host, port):
         """
         Return the app object for the given (host, port).
@@ -591,25 +576,6 @@ class WSGI_HTTPSConnection(HTTPSConnection, WSGI_HTTPConnection):
                 self.sock = wsgi_fake_socket(app, self.host, self.port,
                                              script_name, https=True)
             else:
-                try:
-                    import ssl
-                    if not hasattr(self, 'key_file'):
-                        self.key_file = None
-                    if not hasattr(self, 'cert_file'):
-                        self.cert_file = None
-                    if not hasattr(self, '_context'):
-                        try:
-                            self._context = ssl.create_default_context()
-                        except AttributeError:
-                            self._context = ssl.SSLContext(ssl.PROTOCOL_SSLv23)
-                            self._context.options |= ssl.OP_NO_SSLv2
-                            if not hasattr(self, 'check_hostname'):
-                                self._check_hostname = (self._context.verify_mode
-                                        != ssl.CERT_NONE)
-                            else:
-                                self._check_hostname = self.check_hostname
-                except (ImportError, AttributeError):
-                    pass
                 HTTPSConnection.connect(self)
 
         except Exception:

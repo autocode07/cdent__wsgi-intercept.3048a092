@@ -31,15 +31,13 @@ class HTTPS_WSGIInterceptor(HTTPSInterceptorMixin, http_lib.HTTPSConnection,
         HTTP_WSGIInterceptor):
 
     def __init__(self, host, **kwargs):
-        self.host = host
-        try:
-            self.port = kwargs['port']
-        except KeyError:
-            self.port = None
-        HTTP_WSGIInterceptor.__init__(self, host, **kwargs)
+        """TODO: Implement this function"""
+        http_lib.HTTPSConnection.__init__(self, host, **kwargs)
+        HTTPSInterceptorMixin.__init__(self, host, **kwargs)
 
 
 def install():
+    """TODO: Implement this function"""
     http_lib.HTTPConnection = HTTP_WSGIInterceptor
     http_lib.HTTPSConnection = HTTPS_WSGIInterceptor
 

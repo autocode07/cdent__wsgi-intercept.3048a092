@@ -25,7 +25,9 @@ class WSGI_HTTPSHandler(url_lib.HTTPSHandler):
     Override the default HTTPSHandler class with one that uses the
     WSGI_HTTPConnection class to open HTTPS URLs.
     """
+
     def https_open(self, req):
+        """TODO: Implement this function"""
         return self.do_open(WSGI_HTTPSConnection, req)
 
 
