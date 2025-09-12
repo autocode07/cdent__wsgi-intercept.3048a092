@@ -105,7 +105,7 @@ class Httplib2Interceptor(Interceptor):
 
 class RequestsInterceptor(Interceptor):
     """Interceptor for requests."""
-
+    MODULE_NAME = 'requests_intercept'
     MODULE_NAME = 'requests_intercept'
 
 
