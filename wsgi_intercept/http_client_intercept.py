@@ -40,8 +40,8 @@ class HTTPS_WSGIInterceptor(HTTPSInterceptorMixin, http_lib.HTTPSConnection,
 
 
 def install():
-    http_lib.HTTPConnection = HTTP_WSGIInterceptor
-    http_lib.HTTPSConnection = HTTPS_WSGIInterceptor
+    """TODO: Implement this function"""
+    pass
 
 
 def uninstall():
