@@ -530,22 +530,6 @@ class WSGI_HTTPConnection(HTTPConnection):
         if debuglevel:
             sys.stderr.write('connect: %s, %s\n' % (self.host, self.port,))
 
-        try:
-            (app, script_name) = self.get_app(self.host, self.port)
-            if app:
-                if debuglevel:
-                    sys.stderr.write('INTERCEPTING call to %s:%s\n' %
-                                     (self.host, self.port,))
-                self.sock = wsgi_fake_socket(app, self.host, self.port,
-                                             script_name)
-            else:
-                HTTPConnection.connect(self)
-
-        except Exception:
-            if debuglevel:              # intercept & print out tracebacks
-                traceback.print_exc()
-            raise
-
 
 #
 # WSGI_HTTPSConnection
