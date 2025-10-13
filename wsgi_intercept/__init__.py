@@ -552,7 +552,7 @@ class WSGI_HTTPConnection(HTTPConnection):
 #
 
 
-class WSGI_HTTPSConnection(HTTPSConnection, WSGI_HTTPConnection):
+class WSGI_HTTPSConnection(WSGI_HTTPConnection):
     """
     Intercept all traffic to certain hosts & redirect into a WSGI
     application object.
