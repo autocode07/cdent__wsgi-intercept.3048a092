@@ -433,10 +433,6 @@ class wsgi_fake_socket:
                 k = k.encode('utf-8')
             except AttributeError:
                 pass
-            try:
-                v = v.encode('utf-8')
-            except AttributeError:
-                pass
             self.output.write(k + b': ' + v + b"\n")
         self.output.write(b'\n')
 
@@ -459,10 +455,6 @@ class wsgi_fake_socket:
                     self.output.write(data)
 
             if generator_data:
-                try:
-                    self.output.write(generator_data)
-                except TypeError as exc:
-                    raise TypeError('bytes required in response: %s' % exc)
 
                 while 1:
                     data = next(self.result)
