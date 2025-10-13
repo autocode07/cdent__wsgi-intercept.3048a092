@@ -514,7 +514,6 @@ class WSGI_HTTPConnection(HTTPConnection):
         app, script_name = None, None
 
         if key in _wsgi_intercept:
-            (app_fn, script_name) = _wsgi_intercept[key]
             app = app_fn()
 
         return app, script_name
