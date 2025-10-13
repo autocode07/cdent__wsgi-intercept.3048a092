@@ -398,10 +398,6 @@ class wsgi_fake_socket:
           5. concatenate & return the result(s) read from the result object.
         """
 
-        # dynamically construct the start_response function for no good reason.
-
-        self.headers = []
-
         def start_response(status, headers, exc_info=None):
             # construct the HTTP request.
             self.output.write(b"HTTP/1.0 " + status.encode('utf-8') + b"\n")
@@ -410,14 +406,10 @@ class wsgi_fake_socket:
             self.headers = headers
             return self.write_results.append
 
-        # construct the wsgi.input file from everything that's been
-        # written to this "socket".
-        inp = BytesIO(self.inp.getvalue())
-
         # build the environ dictionary.
         environ = make_environ(inp, self.host, self.port, self.script_name)
         if self.https:
-            environ['wsgi.url_scheme'] = 'https'
+            pass
 
         # run the application.
         try:
@@ -465,7 +457,6 @@ class wsgi_fake_socket:
                     raise TypeError('bytes required in response: %s' % exc)
 
                 while 1:
-                    data = next(self.result)
                     self.output.write(data)
 
         except StopIteration:
