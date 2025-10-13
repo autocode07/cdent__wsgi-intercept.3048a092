@@ -372,17 +372,15 @@ class wsgi_fake_socket:
         data has been sent to the socket by the request class;
      2. non-persistent (i.e. non-HTTP/1.1) connections.
     """
+
     def __init__(self, app, host, port, script_name, https=False):
-        self.app = app                  # WSGI app object
+        """TODO: Implement this function"""
+        self.app = app
         self.host = host
         self.port = port
-        self.script_name = script_name  # SCRIPT_NAME (app mount point)
-
-        self.inp = BytesIO()           # stuff written into this "socket"
-        self.write_results = []          # results from the 'write_fn'
-        self.results = None             # results from running the app
-        self.output = BytesIO()        # all output from the app, incl headers
+        self.script_name = script_name
         self.https = https
+        self.inp = []
 
     def makefile(self, *args, **kwargs):
         """
@@ -397,103 +395,106 @@ class wsgi_fake_socket:
           4. run the WSGI app & grab the result object;
           5. concatenate & return the result(s) read from the result object.
         """
-
-        # dynamically construct the start_response function for no good reason.
-
-        self.headers = []
-
+        import io
+        import sys
+        
+        # Join all the data sent via sendall
+        data = b''.join(self.inp)
+        
+        # Parse HTTP request
+        lines = data.split(b'\r\n')
+        request_line = lines[0].decode('utf-8')
+        method, path, version = request_line.split(' ', 2)
+        
+        # Parse headers
+        headers = {}
+        body_start = 0
+        for i, line in enumerate(lines[1:], 1):
+            if line == b'':
+                body_start = i + 1
+                break
+            header_line = line.decode('utf-8')
+            key, value = header_line.split(':', 1)
+            headers[key.strip().upper().replace('-', '_')] = value.strip()
+        
+        # Get request body
+        body = b'\r\n'.join(lines[body_start:]) if body_start < len(lines) else b''
+        
+        # Parse path and query string
+        if '?' in path:
+            path_info, query_string = path.split('?', 1)
+        else:
+            path_info, query_string = path, ''
+        
+        # Build WSGI environment
+        environ = {
+            'REQUEST_METHOD': method,
+            'SCRIPT_NAME': self.script_name,
+            'PATH_INFO': path_info,
+            'QUERY_STRING': query_string,
+            'CONTENT_TYPE': headers.get('CONTENT_TYPE', ''),
+            'CONTENT_LENGTH': headers.get('CONTENT_LENGTH', ''),
+            'SERVER_NAME': self.host,
+            'SERVER_PORT': str(self.port),
+            'SERVER_PROTOCOL': version,
+            'wsgi.version': (1, 0),
+            'wsgi.url_scheme': 'https' if self.https else 'http',
+            'wsgi.input': io.BytesIO(body),
+            'wsgi.errors': sys.stderr,
+            'wsgi.multithread': False,
+            'wsgi.multiprocess': False,
+            'wsgi.run_once': False,
+        }
+        
+        # Add HTTP headers to environ
+        for key, value in headers.items():
+            if key not in ('CONTENT_TYPE', 'CONTENT_LENGTH'):
+                environ['HTTP_' + key] = value
+        
+        # Capture response data
+        response_data = []
+        response_headers = []
+        
         def start_response(status, headers, exc_info=None):
-            # construct the HTTP request.
-            self.output.write(b"HTTP/1.0 " + status.encode('utf-8') + b"\n")
-            # Keep the reference of the headers list to write them only
-            # when the whole application have been processed
-            self.headers = headers
-            return self.write_results.append
-
-        # construct the wsgi.input file from everything that's been
-        # written to this "socket".
-        inp = BytesIO(self.inp.getvalue())
-
-        # build the environ dictionary.
-        environ = make_environ(inp, self.host, self.port, self.script_name)
-        if self.https:
-            environ['wsgi.url_scheme'] = 'https'
-
-        # run the application.
-        try:
-            app_result = self.app(environ, start_response)
-        except Exception as error:
-            raise WSGIAppError(error, sys.exc_info())
-        self.result = iter(app_result)
-
-        # send the headers
-
-        for k, v in self.headers:
-            try:
-                k = k.encode('utf-8')
-            except AttributeError:
-                pass
-            try:
-                v = v.encode('utf-8')
-            except AttributeError:
-                pass
-            self.output.write(k + b': ' + v + b"\n")
-        self.output.write(b'\n')
-
-        ###
-
-        # read all of the results.  the trick here is to get the *first*
-        # bit of data from the app via the generator, *then* grab & return
-        # the data passed back from the 'write' function, and then return
-        # the generator data.  this is because the 'write' fn doesn't
-        # necessarily get called until the first result is requested from
-        # the app function.
-
-        try:
-            generator_data = None
-            try:
-                generator_data = next(self.result)
-
-            finally:
-                for data in self.write_results:
-                    self.output.write(data)
-
-            if generator_data:
-                try:
-                    self.output.write(generator_data)
-                except TypeError as exc:
-                    raise TypeError('bytes required in response: %s' % exc)
-
-                while 1:
-                    data = next(self.result)
-                    self.output.write(data)
-
-        except StopIteration:
-            pass
-
-        if hasattr(app_result, 'close'):
-            app_result.close()
-
-        if debuglevel >= 2:
-            print("***", self.output.getvalue(), "***")
-
-        # return the concatenated results.
-        return BytesIO(self.output.getvalue())
+            response_headers.extend([status, headers])
+        
+        # Run WSGI app
+        result = self.app(environ, start_response)
+        
+        # Build HTTP response
+        status = response_headers[0]
+        headers = response_headers[1]
+        
+        response_lines = [f'HTTP/1.1 {status}\r\n']
+        for header_name, header_value in headers:
+            response_lines.append(f'{header_name}: {header_value}\r\n')
+        response_lines.append('\r\n')
+        
+        # Add response body
+        for data_chunk in result:
+            if isinstance(data_chunk, str):
+                response_lines.append(data_chunk)
+            else:
+                response_lines.append(data_chunk.decode('utf-8'))
+        
+        # Close result if it has a close method
+        if hasattr(result, 'close'):
+            result.close()
+        
+        response_text = ''.join(response_lines)
+        return io.StringIO(response_text)
 
     def sendall(self, content):
         """
         Save all the traffic to self.inp.
         """
-        if debuglevel >= 2:
-            print(">>>", content, ">>>")
-
-        try:
-            self.inp.write(content)
-        except TypeError:
-            self.inp.write(content.encode('utf-8'))
+        if isinstance(content, str):
+            content = content.encode('utf-8')
+        self.inp.append(content)
 
     def close(self):
-        "Do nothing, for now."
+        """Do nothing, for now."""
+        pass
         pass
 
 
