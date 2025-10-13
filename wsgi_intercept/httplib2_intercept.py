@@ -13,18 +13,17 @@ HTTPInterceptorMixin = WSGI_HTTPConnection
 HTTPSInterceptorMixin = WSGI_HTTPSConnection
 
 
-class HTTP_WSGIInterceptorWithTimeout(HTTPInterceptorMixin,
-        HTTPConnectionWithTimeout):
-    def __init__(self, host, port=None, strict=None, timeout=None,
-            proxy_info=None, source_address=None):
-
-        # In Python3 strict is deprecated
-        if sys.version_info[0] < 3:
-            HTTPConnection.__init__(self, host, port=port, strict=strict,
-                    timeout=timeout, source_address=source_address)
-        else:
-            HTTPConnection.__init__(self, host, port=port,
-                    timeout=timeout, source_address=source_address)
+def __init__(self, host, port=None, strict=None, timeout=None,
+    proxy_info=None, source_address=None):
+    """TODO: Implement this function"""
+    # ignore proxy_info
+    # In Python3 strict is deprecated
+    if sys.version_info[0] < 3:
+        HTTPConnection.__init__(self, host, port=port, strict=strict,
+                timeout=timeout, source_address=source_address)
+    else:
+        HTTPConnection.__init__(self, host, port=port,
+                timeout=timeout, source_address=source_address)
 
 
 class HTTPS_WSGIInterceptorWithTimeout(HTTPSInterceptorMixin,
