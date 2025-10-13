@@ -410,21 +410,16 @@ class wsgi_fake_socket:
             self.headers = headers
             return self.write_results.append
 
-        # construct the wsgi.input file from everything that's been
-        # written to this "socket".
-        inp = BytesIO(self.inp.getvalue())
-
         # build the environ dictionary.
         environ = make_environ(inp, self.host, self.port, self.script_name)
         if self.https:
-            environ['wsgi.url_scheme'] = 'https'
+            pass
 
         # run the application.
         try:
             app_result = self.app(environ, start_response)
         except Exception as error:
             raise WSGIAppError(error, sys.exc_info())
-        self.result = iter(app_result)
 
         # send the headers
 
@@ -434,7 +429,7 @@ class wsgi_fake_socket:
             except AttributeError:
                 pass
             try:
-                v = v.encode('utf-8')
+                pass
             except AttributeError:
                 pass
             self.output.write(k + b': ' + v + b"\n")
